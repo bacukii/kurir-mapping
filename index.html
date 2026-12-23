@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Kurir Area</title>
+  <meta name="description" content="Catat nama, alamat, dan titik lokasi customer di areamu. Jalan offline, data tersimpan di HP.">
+  <meta name="theme-color" content="#111113" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'self'; form-action 'self'; object-src 'none'">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/png" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip" href="#list">Lewati ke daftar customer</a>
+
+  <header class="top">
+    <div class="top-row">
+      <div class="brand">
+        <h1>Kurir <span>Area</span></h1>
+        <p id="count" class="muted" aria-live="polite"></p>
+      </div>
+      <button type="button" id="installBtn" class="btn small" hidden>Pasang</button>
+      <button type="button" id="menuBtn" class="btn small ghost" aria-haspopup="dialog">Data</button>
+    </div>
+    <div id="filters">
+      <label class="sr-only" for="q">Cari customer</label>
+      <input id="q" type="search" placeholder="Cari nama, area, alamat, nomor…" autocomplete="off" enterkeyhint="search">
+      <div class="filter-row">
+        <label class="sr-only" for="areaFilter">Saring area</label>
+        <select id="areaFilter" hidden></select>
+        <div id="chips" class="chips" role="group" aria-label="Urutkan daftar">
+          <button type="button" class="chip" data-sort="name" aria-pressed="true">A–Z</button>
+          <button type="button" class="chip" data-sort="near" aria-pressed="false">Terdekat</button>
+          <button type="button" class="chip" data-sort="recent" aria-pressed="false">Terbaru</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <div id="updateBar" class="bar" role="alert" hidden>
+    <span>Versi baru aplikasi tersedia.</span>
+    <button type="button" id="reloadBtn" class="btn small primary">Muat ulang</button>
+  </div>
+
+  <div id="backupNote" class="bar warn" hidden>
+    <span id="backupNoteText"></span>
+    <button type="button" id="backupNowBtn" class="btn small">Backup sekarang</button>
+  </div>
+
+  <main id="main">
+    <div id="todayBar" class="today-bar" hidden>
+      <div class="stats" aria-live="polite">
+        <p><b id="nLeft">0</b>Sisa</p>
+        <p><b id="nDone">0</b>Terkirim</p>
+        <p><b id="nRetur">0</b>Retur</p>
+      </div>
+      <progress id="progress" max="1" value="0" aria-label="Progres antaran"></progress>
+      <button type="button" id="orderBtn" class="btn small">Urutkan rute</button>
+    </div>
+    <div id="mapBox" hidden>
+      <div class="map-wrap">
+        <svg id="map" role="group" aria-label="Peta titik customer. Geser untuk pindah, cubit untuk memperbesar."></svg>
+        <div class="map-tools">
+          <button type="button" id="zoomIn" class="btn small" aria-label="Perbesar">+</button>
+          <button type="button" id="zoomOut" class="btn small" aria-label="Perkecil">−</button>
+          <button type="button" id="fitBtn" class="btn small">Semua</button>
+          <button type="button" id="meBtn" class="btn small">Saya</button>
+        </div>
+      </div>
+      <ul class="legend" aria-label="Keterangan peta">
+        <li class="k-me">Saya</li><li class="k-cust">Customer</li><li class="k-ok">Terkirim</li><li class="k-bad">Retur</li>
+      </ul>
+      <p class="hint">Utara di atas, tanpa gambar jalan. Ketuk titik untuk detail.</p>
+      <div id="mapSheet" hidden>
+        <button type="button" id="mapClose" class="btn small">Tutup</button>
+        <ul id="mapCard" class="list"></ul>
+      </div>
+    </div>
+    <ul id="list" class="list"></ul>
+    <div id="empty" class="empty" hidden>
+      <p id="emptyText"></p>
+      <button type="button" id="emptyBtn" class="btn primary" hidden></button>
+    </div>
+    <h2 id="doneTitle" class="section" hidden>Selesai</h2>
+    <ul id="doneList" class="list"></ul>
+  </main>
+
+  <button type="button" id="addBtn" class="fab">+ Tambah</button>
+  <nav class="tabs" aria-label="Tampilan">
+    <button type="button" class="tab" data-view="list" aria-pressed="true"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-8 8c0-4 3.6-6 8-6s8 2 8 6"/></svg><span>Customer</span></button>
+    <button type="button" class="tab" data-view="map" aria-pressed="false"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21Zm0-9a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z"/></svg><span>Peta</span></button>
+    <button type="button" class="tab" data-view="today" aria-pressed="false"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7zM7 19a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Zm10 0a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Z"/></svg><span>Antar hari ini</span><b id="badge" class="badge" hidden></b></button>
+  </nav>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <dialog id="formDlg" aria-labelledby="formTitle">
+    <form id="form" novalidate>
+      <h2 id="formTitle">Tambah customer</h2>
+      <p id="formErr" class="form-err" role="alert" hidden></p>
+
+      <label for="fName">Nama customer <span class="req">(wajib)</span></label>
+      <input id="fName" type="text" maxlength="120" autocomplete="off" autocapitalize="words" required>
+
+      <label for="fPhone">Nomor HP / WhatsApp</label>
+      <input id="fPhone" type="tel" maxlength="24" autocomplete="off" placeholder="0812…">
+
+      <label for="fArea">Area / blok / RT</label>
+      <input id="fArea" type="text" maxlength="40" autocomplete="off" list="areaList" placeholder="Contoh: RT 03, Komplek Melati">
+      <datalist id="areaList"></datalist>
+
+      <label for="fAddr">Alamat / patokan</label>
+      <textarea id="fAddr" rows="2" maxlength="300" autocomplete="off" placeholder="Contoh: Gg. Melati No. 5, pagar hijau"></textarea>
+
+      <label for="fLoc">Titik lokasi</label>
+      <input id="fLoc" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="-6.200000, 106.816666 atau tempel link Google Maps" aria-describedby="locStatus">
+      <button type="button" id="gpsBtn" class="btn block">Ambil lokasi saya sekarang</button>
+      <p id="locStatus" class="hint" aria-live="polite"></p>
+
+      <label for="fNote">Catatan</label>
+      <textarea id="fNote" rows="2" maxlength="300" autocomplete="off" placeholder="Contoh: titip di warung sebelah, jam 5 sore baru ada orang"></textarea>
+
+      <div class="actions">
+        <button type="submit" class="btn primary">Simpan</button>
+        <button type="button" id="cancelBtn" class="btn">Batal</button>
+      </div>
+      <button type="button" id="deleteBtn" class="btn danger block" hidden>Hapus customer ini</button>
+    </form>
+  </dialog>
+
+  <dialog id="moreDlg" aria-labelledby="moreTitle">
+    <div class="sheet">
+      <h2 id="moreTitle"></h2>
+      <div id="moreBody"></div>
+      <button type="button" id="moreClose" class="btn ghost block">Tutup</button>
+    </div>
+  </dialog>
+
+  <dialog id="returDlg" aria-labelledby="returTitle">
+    <div class="sheet">
+      <h2 id="returTitle">Catat retur / kendala</h2>
+      <p id="returName" class="muted"></p>
+      <label for="rType">Alasan</label>
+      <select id="rType">
+        <option>Chat konfirmasi tidak dibalas</option>
+        <option>Batal lewat voice note WA</option>
+        <option>Batal lewat telepon</option>
+        <option>Tidak ada di rumah</option>
+        <option>Lainnya</option>
+      </select>
+      <label for="rNote">Keterangan</label>
+      <textarea id="rNote" rows="2" maxlength="300" placeholder="Contoh: VN jam 10.15, bilang tidak jadi beli"></textarea>
+      <p class="hint">Waktu dicatat otomatis. Simpan juga screenshot chat atau voice note aslinya sebagai bukti.</p>
+      <button type="button" id="returSave" class="btn primary block">Simpan sebagai retur</button>
+      <div id="returLog"></div>
+      <button type="button" id="returCopy" class="btn block" hidden>Salin riwayat untuk admin</button>
+      <button type="button" id="returClose" class="btn ghost block">Tutup</button>
+    </div>
+  </dialog>
+
+  <dialog id="backupDlg" aria-labelledby="backupTitle">
+    <div class="sheet">
+      <h2 id="backupTitle">Data dan pengaturan</h2>
+      <p>Data customer hanya tersimpan di HP ini. File backup berisi nama, alamat, dan nomor HP, jadi kirim hanya ke tempat pribadimu. Kalau data browser terhapus atau HP hilang atau rusak, data ikut hilang. Simpan backup secara berkala.</p>
+      <p id="backupInfo" class="hint"></p>
+      <button type="button" id="exportBtn" class="btn primary block">Simpan file backup</button>
+      <button type="button" id="shareBtn" class="btn block" hidden>Bagikan backup (WhatsApp, Drive, dll.)</button>
+      <input id="importFile" type="file" accept=".json,application/json" class="sr-only">
+      <label for="importFile" class="btn block">Pulihkan dari file backup</label>
+      <label for="waText">Pesan konfirmasi WhatsApp ({nama} diganti nama customer)</label>
+      <textarea id="waText" rows="4" maxlength="500"></textarea>
+      <button type="button" id="closeBackup" class="btn ghost block">Tutup</button>
+    </div>
+  </dialog>
+
+  <script src="lib.js" defer></script>
+  <script src="map.js" defer></script>
+  <script src="app.js" defer></script>
+</body>
+</html>
