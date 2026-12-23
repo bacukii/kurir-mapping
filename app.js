@@ -4,11 +4,7 @@
   const L = window.KurirLib;
   const KEY = 'kurir.customers.v1';
   const KEY_BACKUP = 'kurir.lastBackup';
-  const KEY_WA = 'kurir.waText';
   const STALE_DAYS = 14;
-  const WA_DEFAULT =
-    'Halo Kak {nama}, saya kurir. Paket Kakak akan saya antar hari ini. ' +
-    'Mohon balas dengan ketikan: YA jika bisa diterima, atau BATAL jika dibatalkan. Terima kasih.';
   const $ = (id) => document.getElementById(id);
 
   const state = { items: [], query: '', sort: 'name', pos: null, view: 'list', area: '', picked: null };
@@ -206,8 +202,7 @@
     return s;
   }
 
-  const waHref = (c) =>
-    'https://wa.me/' + L.waNumber(c.phone) + '?text=' + encodeURIComponent(waText().split('{nama}').join(c.name));
+  const waHref = (c) => 'https://wa.me/' + L.waNumber(c.phone);
 
   // Ubah data dengan tombol "Urungkan", supaya salah tekan di jalan mudah dibatalkan.
   function updateUndo(c, patch, msg) {
@@ -308,10 +303,6 @@
       // Di daftar antar, hasil antaran ditaruh paling bawah supaya dekat jempol.
       actions,
       second);
-  }
-
-  function waText() {
-    try { return localStorage.getItem(KEY_WA) || WA_DEFAULT; } catch (e) { return WA_DEFAULT; }
   }
 
   function todayItems() {
@@ -708,18 +699,8 @@
     return { json, name: 'kurir-backup-' + dateStamp() + '.json' };
   }
 
-  $('waText').addEventListener('change', (e) => {
-    try {
-      const v = e.target.value.trim();
-      if (v) localStorage.setItem(KEY_WA, v); else localStorage.removeItem(KEY_WA);
-      e.target.value = waText();
-      render();
-    } catch (err) { toast('Gagal menyimpan pesan.', true); }
-  });
-
   function openBackup() {
     renderBackupInfo();
-    $('waText').value = waText();
     const probe = new File(['{}'], 'x.json', { type: 'application/json' });
     $('shareBtn').hidden = !(navigator.canShare && navigator.canShare({ files: [probe] }));
     backupDlg.showModal();
