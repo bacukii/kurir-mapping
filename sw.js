@@ -1,7 +1,7 @@
 'use strict';
 
 // Naikkan nilai ini setiap kali ada rilis final, supaya HP memuat versi baru.
-const CACHE_VERSION = 'kurir-v1';
+const CACHE_VERSION = 'kurir-v2';
 
 const PRECACHE = [
   './',
@@ -73,11 +73,12 @@ async function navigate(req) {
     }
   }
 
-  // Alamat lain di dalam scope: normal saat online; saat offline arahkan kembali ke aplikasi.
+  // Alamat lain di dalam scope: normal saat online; saat offline tampilkan halaman fallback.
   try {
     return await fetch(req);
   } catch (err) {
-    return Response.redirect(scope, 302);
+    const off = await cache.match('./offline.html');
+    return off ? clean(off) : Response.redirect(scope, 302);
   }
 }
 

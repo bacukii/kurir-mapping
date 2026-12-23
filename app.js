@@ -645,8 +645,9 @@
     const sorted = L.nearestOrder(state.pos, open);
     const done = todayItems().filter((c) => c.status);
     const rank = new Map(done.concat(sorted).map((c, i) => [c.id, i + 1]));
+    const now = Date.now();
     const prev = state.items;
-    state.items = state.items.map((c) => (rank.has(c.id) ? Object.assign({}, c, { order: rank.get(c.id) }) : c));
+    state.items = state.items.map((c) => (rank.has(c.id) ? Object.assign({}, c, { order: rank.get(c.id), updatedAt: now }) : c));
     if (!save()) { state.items = prev; return; }
     render();
     toast(located ? 'Diurutkan dari posisimu (jarak garis lurus).' : 'GPS belum dapat. Diurutkan dari tujuan pertama.', !located);
@@ -791,13 +792,20 @@
   /* ---------- Pasang aplikasi ---------- */
 
   let installEvt = null;
+  const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  const isStandalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  if (isIos && !isStandalone) $('installBtn').hidden = false;
+
   window.addEventListener('beforeinstallprompt', (e) => {
     e.preventDefault();
     installEvt = e;
     $('installBtn').hidden = false;
   });
   $('installBtn').addEventListener('click', async () => {
-    if (!installEvt) return;
+    if (!installEvt) {
+      if (isIos && !isStandalone) toast('Di Safari: ketuk tombol Bagikan lalu pilih "Tambah ke Layar Utama".');
+      return;
+    }
     installEvt.prompt();
     try { await installEvt.userChoice; } catch (err) { /* abaikan */ }
     installEvt = null;
@@ -880,6 +888,7 @@
   // Hari berganti atau aplikasi dibuka lagi.
   document.addEventListener('visibilitychange', () => { if (!document.hidden) render(); });
   state.items = load();
+  requestPersist();
   render();
   syncChips();
   handleLaunchParams();

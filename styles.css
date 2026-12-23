@@ -42,7 +42,7 @@
 
 [hidden] { display: none !important; }
 
-html { -webkit-text-size-adjust: 100%; }
+html { -webkit-text-size-adjust: 100%; overscroll-behavior-y: contain; }
 
 body {
   margin: 0;
@@ -50,6 +50,7 @@ body {
   color: var(--text);
   font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   padding-bottom: calc(150px + env(safe-area-inset-bottom));
+  overscroll-behavior-y: contain;
 }
 
 h1, h2 { margin: 0; line-height: 1.2; }
@@ -77,7 +78,7 @@ p { margin: 0; }
 
 /* Header ringkas */
 .top {
-  position: sticky; top: 0; z-index: 10; background: var(--bg);
+  position: static; z-index: 10; background: var(--bg);
   padding: calc(10px + env(safe-area-inset-top)) 16px 10px;
 }
 .top-row { display: flex; align-items: center; gap: 8px; }
@@ -90,8 +91,8 @@ input[type="search"], input[type="text"], input[type="tel"], textarea, select {
   border: 1.5px solid var(--border); border-radius: 12px;
 }
 textarea { resize: vertical; }
-.filter-row { display: flex; gap: 8px; margin-top: 8px; overflow-x: auto; }
-#areaFilter { flex: 0 1 11rem; min-height: 44px; padding: 0 10px; font-size: 0.95rem; }
+.filter-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; overflow-x: auto; }
+#areaFilter { flex: 1 1 100%; min-height: 44px; padding: 0 10px; font-size: 0.95rem; }
 .chips { display: flex; gap: 6px; }
 .chip {
   flex: none; min-height: 44px; padding: 0 14px; font: inherit; font-size: 0.95rem; color: var(--text);
@@ -148,7 +149,6 @@ main { padding: 8px 16px 0; }
 
 /* Antar hari ini */
 .today-bar { margin-bottom: 12px; }
-.today-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-weight: 600; }
 progress { display: block; width: 100%; height: 8px; margin-top: 8px; border: 0; border-radius: 99px; overflow: hidden; background: var(--border); accent-color: var(--primary); }
 progress::-webkit-progress-bar { background: var(--border); }
 progress::-webkit-progress-value { background: var(--primary); }
@@ -243,22 +243,21 @@ dialog > form, dialog > .sheet {
   color: var(--danger); border: 1.5px solid var(--danger);
 }
 .form-err[hidden] { display: none; }
-.actions { display: grid; grid-template-columns: 2fr 1fr; gap: 10px; margin-top: 18px; }
+.actions {
+  position: sticky; bottom: 0; padding: 10px 0; background: var(--surface);
+  display: grid; grid-template-columns: 2fr 1fr; gap: 10px; margin-top: 18px;
+}
 .sheet p + p, .sheet .hint { margin-top: 10px; }
 .sr-only:focus-visible + label { outline: 3px solid var(--primary); outline-offset: 2px; }
 .sheet label:not(.btn) { display: block; margin: 14px 0 6px; font-weight: 600; }
-.actions { position: sticky; bottom: 0; padding: 10px 0; background: var(--surface); }
 
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; animation: none !important; }
 }
 
 /* Penyesuaian layar sempit */
-.filter-row { flex-wrap: wrap; }
-#areaFilter { flex: 1 1 100%; }
 .map-tools .btn { width: 64px; padding: 0; font-size: 0.85rem; }
 .bar .btn { flex: none; white-space: nowrap; }
-.top { position: static; }
 
 /* ---------- Tema merah hitam ---------- */
 .top {
